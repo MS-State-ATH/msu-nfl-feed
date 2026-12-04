@@ -1,0 +1,44 @@
+name: Update MSU NFL feed
+
+on:
+  schedule:
+    - cron: "17 11 * * *"   # daily, ~5:17 AM Central (GitHub cron is UTC)
+  workflow_dispatch:          # adds a "Run workflow" button for manual updates
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Build sheet + RSS
+        run: |
+          python msu_nfl_alumni.py --out public --rss \
+            --feed-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/feed.xml"
+          cp public/MSU_NFL_Alumni_*.xlsx public/MSU_NFL_Alumni_latest.xlsx
+          cp public/MSU_NFL_Alumni_*.csv  public/MSU_NFL_Alumni_latest.csv
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
