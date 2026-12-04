@@ -51,6 +51,9 @@ ACTIVE_STATUSES = {"ACT", "DEV", "RES", "INA"}
 # cash paid. Format: gsis_id: {season: dollars_paid}
 MANUAL_CASH = {
     "00-0035643": {2020: 1_070_625},  # Jeffery Simmons - 2020 missing in OTC data
+}# Players to always leave out, e.g. wrongly tagged as MSU in OTC data. gsis_id: reason
+EXCLUDE_IDS = {
+    "00-0040067": "Jacardia Wright - not an MSU player (OTC error)",
 }
 
 TEAM_NAMES = {
@@ -222,6 +225,8 @@ def main():
 
     rows = []
     for gid in sorted(ids):
+        if gid in EXCLUDE_IDS:
+            continue
         rr = r.loc[gid] if gid in r.index else None
         cc = c.loc[gid] if gid in c.index else None
         status = rr["status"] if rr is not None else ""
